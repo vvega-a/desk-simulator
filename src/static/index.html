@@ -142,6 +142,13 @@ select{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10p
 .approval .done{color:var(--sub);font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .approval .undo{border:0;background:none;color:var(--accent);font-weight:700;font-size:12.5px;min-height:44px;padding:0 4px}
 .starters[hidden]{display:none}
+.dlg-back{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:50}
+.dlg-back[hidden]{display:none}
+.dlg{background:#fff;border-radius:14px;padding:20px;width:min(340px,calc(100vw - 32px));box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlg b{font-size:15px}.dlg p{margin:8px 0 16px;font-size:13px;color:var(--sub);line-height:1.5}
+.dlg .btns{display:flex;gap:8px;justify-content:flex-end}
+.dlg .btns button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:0 16px;min-height:40px;font-weight:700;font-size:13px}
+.dlg .btns .ok{background:var(--accent);border-color:var(--accent);color:#fff}
 .starters button{border:1px solid var(--line);background:#fafaf8;border-radius:99px;padding:8px 12px;font-size:12.5px;font-weight:500;min-height:36px}
 .chat-form{display:flex;gap:8px;align-items:flex-end;padding:10px 16px 16px;border-top:1px solid var(--line)}
 .chat-form textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;font-size:13.5px;line-height:1.4;max-height:120px;background:#fafaf8;min-height:44px}
@@ -240,6 +247,9 @@ select{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10p
     </div>
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="starters" id="starters"></div>
+    <div class="dlg-back" id="resetDlg" hidden><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="resetDlgT">
+      <b id="resetDlgT">채팅을 초기화할까요?</b><p>저장 슬롯의 설정을 불러왔어요. 지금까지의 대화 내용을 지우고 새로 시작할 수 있어요.</p>
+      <div class="btns"><button type="button" class="no">유지</button><button type="button" class="ok">초기화</button></div></div></div>
     <form class="chat-form" id="chatForm">
       <textarea id="chatInput" rows="1" maxlength="1000" placeholder="셋업에 대해 물어보세요" aria-label="질문 입력"></textarea>
       <button class="chat-send" id="chatSend" type="submit">보내기</button>
@@ -1628,9 +1638,20 @@ async function run(url,body){
 $('#chatForm').addEventListener('submit',e=>{e.preventDefault();send(input.value)});
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send(input.value)}});
 input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(120,input.scrollHeight)+'px'});
+// 저장 슬롯을 불러온 뒤 화면 쪽에서 부른다: 대화가 있으면 초기화할지 묻는다
+window.deskChat={askReset(){
+  if(busy||msgs.children.length<=1)return; // 인사말만 있으면 지울 대화가 없다
+  const dlg=$('#resetDlg'),ok=dlg.querySelector('.ok'),no=dlg.querySelector('.no');
+  const close=()=>{dlg.hidden=true;ok.onclick=no.onclick=null;document.removeEventListener('keydown',esc2)};
+  const esc2=e=>{if(e.key==='Escape')close()};
+  ok.onclick=()=>{history.length=0;lastState=null;turn=null;msgs.innerHTML='';add('msg ai',GREETING);$('#starters').hidden=false;close()};
+  no.onclick=close;document.addEventListener('keydown',esc2);
+  dlg.hidden=false;no.focus();
+}};
 $('#starters').innerHTML=STARTERS.map(t=>`<button type="button">${t}</button>`).join('');
 $('#starters').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>send(b.textContent)));
-add('msg ai','안녕하세요! 지금 꾸며 둔 셋업을 보고 조언하고, 화면의 기능을 대신 써 드려요. 설정 바꾸기, 서랍장·타공판·모니터 추가, 슬롯 저장·불러오기, 시점 바꾸기까지 말로 시키세요. 바뀌는 내용은 먼저 보여 드리고, 승인하면 적용해요.');
+const GREETING='안녕하세요! 지금 꾸며 둔 셋업을 보고 조언하고, 화면의 기능을 대신 써 드려요. 설정 바꾸기, 서랍장·타공판·모니터 추가, 슬롯 저장·불러오기, 시점 바꾸기까지 말로 시키세요. 바뀌는 내용은 먼저 보여 드리고, 승인하면 적용해요.';
+add('msg ai',GREETING);
 setOpen(matchMedia('(min-width:1200px)').matches);
 })();
 </script>
