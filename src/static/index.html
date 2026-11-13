@@ -1323,14 +1323,15 @@ $('#reset').addEventListener('click',()=>setView('iso'));
 $('#auto').addEventListener('change',e=>setAuto(e.target.checked));
 
 /* ---------- slots ---------- */
+const SLOT_KEYS=['A','B','C','D','E','F'];
 let memSlots={};
 function getSlots(){try{return JSON.parse(localStorage.getItem('desksim-slots')||'null')||memSlots}catch(e){return memSlots}}
 function putSlots(o){memSlots=o;try{localStorage.setItem('desksim-slots',JSON.stringify(o))}catch(e){}}
 function summary(c){return `${c.deskW}×${c.deskD} · ${MONITORS[c.mon]?.short||''}${(c.monitors?c.monitors.length:(c.subCount||0))?` + 모니터 ${c.monitors?c.monitors.length:c.subCount}대`:''} · ${KB_NAME[c.kb]}${c.extraDesks&&c.extraDesks.length?` · 책상 ${c.extraDesks.length+1}개`:''}${c.drawers&&c.drawers.length?` · 서랍 ${c.drawers.length}`:''}${c.room?` · 방 ${c.roomW}×${c.roomD}`:''}${c.sets&&c.sets.length?` · 세트 ${c.sets.length}`:''}${c.pegs&&c.pegs.length?` · 타공판 ${c.pegs.length}`:''}`}
 function renderSlots(){
   const sl=getSlots();
-  $('#slots').innerHTML=['A','B','C'].map(k=>`<div class="slot"><button class="load ${sl[k]?'':'empty'}" data-k="${k}"><b>${k}</b>${sl[k]?summary(sl[k]):'비어 있음'}</button><button class="save" data-k="${k}">저장</button></div>`).join('');
-  $('#slots').querySelectorAll('.load').forEach(b=>b.addEventListener('click',()=>{const c=getSlots()[b.dataset.k];if(!c)return;loadState(c)}));
+  $('#slots').innerHTML=SLOT_KEYS.map(k=>`<div class="slot"><button class="load ${sl[k]?'':'empty'}" data-k="${k}"><b>${k}</b>${sl[k]?summary(sl[k]):'비어 있음'}</button><button class="save" data-k="${k}">저장</button></div>`).join('');
+  $('#slots').querySelectorAll('.load').forEach(b=>b.addEventListener('click',()=>{const c=getSlots()[b.dataset.k];if(!c)return;loadState(c);if(window.deskChat)deskChat.askReset()}));
   $('#slots').querySelectorAll('.save').forEach(b=>b.addEventListener('click',()=>{const o={...getSlots()};o[b.dataset.k]=JSON.parse(JSON.stringify(S));putSlots(o);renderSlots()}));
 }
 
@@ -1478,7 +1479,7 @@ function runOp(op){
 function runAction(a){
   const slots=getSlots();
   if(a.action==='reset'){loadState({});return okOp('모든 설정을 처음 상태로 되돌렸어요')}
-  if(!['A','B','C'].includes(a.slot))return failOp('슬롯은 A, B, C 중 하나예요');
+  if(!SLOT_KEYS.includes(a.slot))return failOp('슬롯은 '+SLOT_KEYS.join(', ')+' 중 하나예요');
   if(a.action==='load_slot'){
     if(!slots[a.slot])return failOp(`슬롯 ${a.slot}는 비어 있어요`);
     loadState(slots[a.slot]);return okOp(`슬롯 ${a.slot}를 불러왔어요`);
@@ -1495,7 +1496,7 @@ function applyChanges(spec){
   flush();
   return res;
 }
-function slotInfo(){const s=getSlots();return Object.fromEntries(['A','B','C'].map(k=>[k,s[k]?summary(s[k]):null]))}
+function slotInfo(){const s=getSlots();return Object.fromEntries(SLOT_KEYS.map(k=>[k,s[k]?summary(s[k]):null]))}
 window.deskSim={
   getState:()=>clone(S),
   getChecks:()=>clone(lastChecks),
